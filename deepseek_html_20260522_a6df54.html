@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <meta name="theme-color" content="#2c7da0">
+    <title>Финансы — Бюджет + Счёт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #f0f4f9;
+            font-family: 'Inter', sans-serif;
+            color: #1e293b;
+            padding: 16px 12px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Карточки — адаптивные */
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            padding: 18px 16px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0f3b4f;
+        }
+
+        h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            padding-left: 10px;
+            border-left: 3px solid #2c7da0;
+        }
+
+        /* Вкладки — свайп-friendly */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+
+        .tab {
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            background: #f1f5f9;
+            transition: 0.2s;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tab.active {
+            background: #2c7da0;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Статистика на главной — сетка 2x2 на мобильных */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #f8fafd;
+            border: 1px solid #e2edf7;
+            border-radius: 16px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: #5e7e9a;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-top: 4px;
+            word-break: break-word;
+        }
+
+        .positive { color: #2a7f4f; }
+        .negative { color: #c2422a; }
+        .neutral { color: #2c7da0; }
+
+        .progress-bar {
+            background: #e1edf5;
+            border-radius: 20px;
+            height: 6px;
+            margin: 10px 0 6px;
+        }
+
+        .progress-fill {
+            background: #2c7da0;
+            height: 100%;
+            width: 0%;
+            border-radius: 20px;
+            transition: width 0.3s;
+        }
+
+        .progress-fill.over { background: #c2422a; }
+
+        /* Графики на мобильных — вертикально */
+        .grid-3 {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            margin-top: 16px;
+        }
+
+        canvas {
+            max-height: 220px;
+            width: 100%;
+        }
+
+        /* Формы — стек на мобильных */
+        .form-row {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .form-group label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #2c5a74;
+        }
+
+        input, select, button {
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #caddf0;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            background: white;
+            width: 100%;
+        }
+
+        button {
+            background: #2c7da0;
+            color: white;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button.secondary { background: #5c7f99; }
+        button.danger { background: #bc4e2c; }
+
+        .checkbox-group {
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkbox-group input { width: auto; margin: 0; }
+        .checkbox-group label { margin: 0; }
+
+        /* Таблица — горизонтальная прокрутка */
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 0 -4px;
+            padding: 0 4px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 500px;
+            border-collapse: collapse;
+            font-size: 0.7rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 6px;
+            border-bottom: 1px solid #e2edf7;
+        }
+
+        th {
+            background: #f0f6fc;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        /* Бейджи */
+        .badge-income, .badge-expense, .badge-offbudget, .badge-addtobudget {
+            padding: 3px 8px;
+            border-radius: 30px;
+            font-size: 0.65rem;
+            white-space: nowrap;
+        }
+        .badge-income { background: #e0f2e9; color: #1a6e44; }
+        .badge-expense { background: #ffe4dc; color: #bc4e2c; }
+        .badge-offbudget { background: #fef3c7; color: #b45309; }
+        .badge-addtobudget { background: #d1fae5; color: #065f46; }
+
+        /* Категории */
+        .cat-tag {
+            background: #eef3fc;
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #categoriesList {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        /* Хедер */
+        .header-flex {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .header-buttons button { flex: 1; }
+
+        .footer {
+            text-align: center;
+            font-size: 0.65rem;
+            color: #6c8eae;
+            margin-top: 20px;
+            padding-bottom: 10px;
+        }
+
+        /* Планшетная сетка */
+        @media (min-width: 640px) {
+            body { padding: 20px 24px; }
+            .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+            .stat-value { font-size: 1.6rem; }
+            .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex-direction: row; }
+            .form-row { flex-direction: row; flex-wrap: wrap; }
+            .form-group { flex: 1; min-width: 120px; }
+            .header-flex { flex-direction: row; justify-content: space-between; align-items: center; }
+            .header-buttons { flex: 0 0 auto; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card" style="padding: 14px 16px;">
+        <div class="header-flex">
+            <div><h1>📊 Финансы</h1><span style="font-size:0.65rem;">Бюджет + Счёт</span></div>
+            <div class="header-buttons">
+                <button id="exportBtn" class="secondary" style="margin:0;">📤 Экспорт</button>
+                <button id="importBtn" class="secondary">📥 Импорт</button>
+                <input type="file" id="importFile" accept=".json" style="display:none;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Вкладки -->
+    <div class="tabs">
+        <div class="tab active" data-tab="dashboard">📈 Главная</div>
+        <div class="tab" data-tab="add">➕ Добавить</div>
+        <div class="tab" data-tab="categories">🏷️ Категории</div>
+        <div class="tab" data-tab="settings">⚙️ Бюджет</div>
+    </div>
+
+    <!-- ГЛАВНАЯ -->
+    <div id="dashboard" class="tab-content active">
+        <div class="card">
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-label">💰 Счёт</div><div class="stat-value" id="accountBalance">0 ₽</div></div>
+                <div class="stat-card"><div class="stat-label">🎯 Бюджет</div><div class="stat-value neutral" id="budgetLimit">0 ₽</div></div>
+                <div class="stat-card"><div class="stat-label">📉 Потрачено</div><div class="stat-value negative" id="budgetSpent">0 ₽</div></div>
+                <div class="stat-card"><div class="stat-label">✅ Остаток</div><div class="stat-value" id="budgetRemaining">0 ₽</div></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="budgetProgress"></div></div>
+        </div>
+
+        <div class="card">
+            <div class="grid-3">
+                <div><h2>📊 Расходы по категориям</h2><canvas id="expenseChart"></canvas></div>
+                <div><h2>📈 Динамика счёта</h2><canvas id="balanceTrendChart"></canvas></div>
+                <div><h2>🔥 Бюджет vs Расходы</h2><canvas id="budgetCompareChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Последние операции</h2>
+            <div class="table-wrapper"><table id="txTable"><thead><tr><th>📅 Дата</th><th>Категория</th><th>Описание</th><th>Сумма</th><th>Тип</th><th>Бюджет</th></tr></thead><tbody></tbody></table></div>
+        </div>
+    </div>
+
+    <!-- ДОБАВИТЬ -->
+    <div id="add" class="tab-content">
+        <div class="card">
+            <h2>➕ Новая операция</h2>
+            <div class="form-row">
+                <div class="form-group"><label>Тип</label><select id="txType"><option value="expense">Расход</option><option value="income">Доход</option></select></div>
+                <div class="form-group"><label>Категория</label><select id="txCategory"></select></div>
+                <div class="form-group"><label>Сумма (₽)</label><input type="number" id="txAmount" placeholder="1000"></div>
+                <div class="form-group"><label>Описание</label><input id="txDesc" placeholder=""></div>
+                <div class="form-group"><label>Дата</label><input type="date" id="txDate"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group checkbox-group" id="offBudgetGroup"><input type="checkbox" id="offBudgetCheckbox"><label>🚫 Внебюджетный расход</label></div>
+                <div class="form-group checkbox-group" id="addToBudgetGroup" style="display:none;"><input type="checkbox" id="addToBudgetCheckbox"><label>➕ Добавить в бюджет</label></div>
+                <div class="form-group"><button id="addTxBtn">➕ Добавить</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- КАТЕГОРИИ -->
+    <div id="categories" class="tab-content">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <h2>🏷️ Категории</h2>
+                <button id="showAddCatBtn" class="secondary" style="padding: 8px 16px;">➕ Новая</button>
+            </div>
+            <div id="addCatPanel" style="display:none; margin: 16px 0;">
+                <div class="form-row"><div class="form-group"><label>Название</label><input id="newCatName" placeholder="Например: Такси"></div><div class="form-group"><button id="confirmCatBtn">Сохранить</button><button id="cancelCatBtn" class="secondary">Отмена</button></div></div>
+            </div>
+            <div id="categoriesList"></div>
+        </div>
+    </div>
+
+    <!-- БЮДЖЕТ -->
+    <div id="settings" class="tab-content">
+        <div class="card">
+            <h2>🎯 Бюджетный период</h2>
+            <div class="form-row">
+                <div class="form-group"><label>Базовый лимит (₽)</label><input type="number" id="budgetLimitInput" placeholder="30000"></div>
+                <div class="form-group"><label>Начало</label><input type="date" id="periodStart"></div>
+                <div class="form-group"><label>Конец</label><input type="date" id="periodEnd"></div>
+                <div class="form-group"><button id="setBudgetBtn">Сохранить</button></div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;">
+                <button id="resetBudgetBtn" class="danger">Сбросить бюджет</button>
+                <button id="clearAllTxBtn" class="danger">Очистить все операции</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">💾 Все данные в IndexedDB. JSON содержит счёт, бюджет, категории.</div>
+</div>
+
+<script>
+    // ==================== INDEXEDDB ====================
+    const DB_NAME = "FinanceMobileDB";
+    const DB_VERSION = 2;
+    let db = null;
+
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onerror = () => reject(req.error);
+            req.onsuccess = () => { db = req.result; resolve(db); };
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if(!db.objectStoreNames.contains("transactions")) db.createObjectStore("transactions", { keyPath: "id", autoIncrement: true });
+                if(!db.objectStoreNames.contains("categories")) db.createObjectStore("categories", { keyPath: "name" });
+                if(!db.objectStoreNames.contains("budgetSettings")) db.createObjectStore("budgetSettings", { keyPath: "key" });
+                if(!db.objectStoreNames.contains("account")) db.createObjectStore("account", { keyPath: "key" });
+            };
+        });
+    }
+
+    async function getAll(store) { return new Promise((res, rej) => { const req = db.transaction(store, "readonly").objectStore(store).getAll(); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
+    async function get(store, key) { return new Promise((res, rej) => { const req = db.transaction(store, "readonly").objectStore(store).get(key); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
+    async function put(store, obj) { return new Promise((res, rej) => { const req = db.transaction(store, "readwrite").objectStore(store).put(obj); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
+    async function del(store, key) { return new Promise((res, rej) => { const req = db.transaction(store, "readwrite").objectStore(store).delete(key); req.onsuccess = () => res(); req.onerror = () => rej(req.error); }); }
+    async function clearStore(store) { return new Promise((res, rej) => { const req = db.transaction(store, "readwrite").objectStore(store).clear(); req.onsuccess = () => res(); req.onerror = () => rej(req.error); }); }
+
+    // ==================== ДАННЫЕ ====================
+    let allTx = [];
+    let categories = [];
+    let budget = { limit: 30000, startDate: "2025-05-15", endDate: "2025-06-15" };
+    let accountBalance = 0;
+    let charts = { expense: null, trend: null, compare: null };
+
+    async function loadAccount() {
+        const acc = await get("account", "main");
+        if(acc) accountBalance = acc.balance;
+        else { accountBalance = 0; await put("account", { key: "main", balance: 0 }); }
+    }
+    async function saveAccount() { await put("account", { key: "main", balance: accountBalance }); }
+
+    async function recalcAccount() {
+        let bal = 0;
+        const sorted = [...allTx].sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+        for(let t of sorted) { if(t.type === 'income') bal += t.amount; else bal -= t.amount; }
+        accountBalance = bal;
+        await saveAccount();
+    }
+
+    function getBudgetAdditions() {
+        return allTx.filter(t => t.type === 'income' && t.addToBudget && t.date && t.date >= budget.startDate && t.date <= budget.endDate).reduce((s,t) => s + t.amount, 0);
+    }
+    function getBudgetExpenses() {
+        return allTx.filter(t => t.type === 'expense' && !t.offBudget && t.date && t.date >= budget.startDate && t.date <= budget.endDate).reduce((s,t) => s + t.amount, 0);
+    }
+    function getCurrentBudgetLimit() { return budget.limit + getBudgetAdditions(); }
+
+    async function refreshUI() {
+        allTx = await getAll("transactions");
+        categories = await getAll("categories");
+        const budgetData = await get("budgetSettings", "main");
+        if(budgetData) budget = budgetData;
+        await loadAccount();
+        await recalcAccount();
+
+        document.getElementById("budgetLimitInput").value = budget.limit;
+        document.getElementById("periodStart").value = budget.startDate;
+        document.getElementById("periodEnd").value = budget.endDate;
+
+        const currentLimit = getCurrentBudgetLimit();
+        const budgetSpent = getBudgetExpenses();
+        const budgetRemaining = currentLimit - budgetSpent;
+        const additions = getBudgetAdditions();
+
+        document.getElementById("accountBalance").innerHTML = accountBalance.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById("budgetLimit").innerHTML = `${currentLimit.toLocaleString('ru-RU')} ₽<span style="font-size:0.6rem; display:block;">база ${budget.limit.toLocaleString('ru-RU')} + дох.в бюджет ${additions.toLocaleString('ru-RU')}</span>`;
+        document.getElementById("budgetSpent").innerText = budgetSpent.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById("budgetRemaining").innerHTML = budgetRemaining.toLocaleString('ru-RU') + ' ₽';
+
+        const percent = currentLimit > 0 ? (budgetSpent / currentLimit) * 100 : 0;
+        const fill = document.getElementById("budgetProgress");
+        fill.style.width = Math.min(100, percent) + '%';
+        if(budgetSpent > currentLimit) fill.classList.add('over'); else fill.classList.remove('over');
+
+        renderCategories();
+        renderTxTable();
+        updateCharts(budgetSpent, currentLimit);
+        updateCategorySelect();
+        setupCheckboxVisibility();
+    }
+
+    function renderCategories() {
+        const container = document.getElementById("categoriesList");
+        if(!container) return;
+        container.innerHTML = '';
+        categories.forEach(cat => {
+            const span = document.createElement('span');
+            span.className = 'cat-tag';
+            span.innerHTML = `${cat.name} <button class="delCatBtn" data-name="${cat.name}" style="background:none; border:none; color:#bc4e2c; cursor:pointer; font-size:1rem;">✖</button>`;
+            container.appendChild(span);
+        });
+        document.querySelectorAll('.delCatBtn').forEach(btn => btn.onclick = async () => {
+            const name = btn.getAttribute('data-name');
+            if(confirm(`Удалить категорию "${name}"?`)) {
+                categories = categories.filter(c => c.name !== name);
+                await clearStore("categories");
+                for(let c of categories) await put("categories", c);
+                refreshUI();
+            }
+        });
+    }
+
+    function renderTxTable() {
+        const tbody = document.querySelector('#txTable tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        const sorted = [...allTx].sort((a,b)=> (b.date||'').localeCompare(a.date||'')).slice(0, 30);
+        for(let t of sorted) {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = t.date ? new Date(t.date).toLocaleDateString('ru-RU') : '—';
+            row.insertCell(1).innerHTML = `<span style="background:#e9f0f5; padding:2px 8px; border-radius:20px;">${escapeHtml(t.category)}</span>`;
+            row.insertCell(2).innerText = t.description || '—';
+            row.insertCell(3).innerText = t.amount.toLocaleString('ru-RU') + ' ₽';
+            row.insertCell(4).innerHTML = t.type === 'income' ? '<span class="badge-income">Доход</span>' : '<span class="badge-expense">Расход</span>';
+            let badge = '';
+            if(t.type === 'expense' && t.offBudget) badge = '<span class="badge-offbudget">🚫 внебюджет</span>';
+            else if(t.type === 'expense') badge = '<span class="badge-expense">бюджет</span>';
+            else if(t.type === 'income' && t.addToBudget) badge = '<span class="badge-addtobudget">📈 в бюджет</span>';
+            else badge = '<span>—</span>';
+            row.insertCell(5).innerHTML = badge;
+        }
+    }
+
+    function updateCategorySelect() {
+        const select = document.getElementById('txCategory');
+        if(!select) return;
+        select.innerHTML = '';
+        categories.forEach(c => { const opt = document.createElement('option'); opt.value = c.name; opt.innerText = c.name; select.appendChild(opt); });
+    }
+
+    function setupCheckboxVisibility() {
+        const type = document.getElementById('txType')?.value;
+        const offGroup = document.getElementById('offBudgetGroup');
+        const addGroup = document.getElementById('addToBudgetGroup');
+        if(!offGroup) return;
+        if(type === 'expense') {
+            offGroup.style.display = 'flex';
+            addGroup.style.display = 'none';
+            if(document.getElementById('addToBudgetCheckbox')) document.getElementById('addToBudgetCheckbox').checked = false;
+        } else {
+            offGroup.style.display = 'none';
+            addGroup.style.display = 'flex';
+            if(document.getElementById('offBudgetCheckbox')) document.getElementById('offBudgetCheckbox').checked = false;
+        }
+    }
+
+    async function addTransaction() {
+        const type = document.getElementById('txType').value;
+        const category = document.getElementById('txCategory').value;
+        const amount = parseFloat(document.getElementById('txAmount').value);
+        const desc = document.getElementById('txDesc').value.trim();
+        let date = document.getElementById('txDate').value;
+        if(!date) date = new Date().toISOString().slice(0,10);
+        if(!category || isNaN(amount) || amount <= 0) { alert('Заполните сумму и категорию'); return; }
+        const offBudget = type === 'expense' ? document.getElementById('offBudgetCheckbox').checked : false;
+        const addToBudget = type === 'income' ? document.getElementById('addToBudgetCheckbox').checked : false;
+        const newTx = { type, category, amount, description: desc, date, offBudget, addToBudget, created: Date.now() };
+        await put("transactions", newTx);
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txDesc').value = '';
+        document.getElementById('offBudgetCheckbox').checked = false;
+        document.getElementById('addToBudgetCheckbox').checked = false;
+        refreshUI();
+    }
+
+    async function setBudget() {
+        const limit = parseFloat(document.getElementById('budgetLimitInput').value);
+        const start = document.getElementById('periodStart').value;
+        const end = document.getElementById('periodEnd').value;
+        if(!start || !end || isNaN(limit)) { alert('Заполните все поля'); return; }
+        await put("budgetSettings", { key: "main", limit, startDate: start, endDate: end });
+        refreshUI();
+    }
+
+    async function addCategory() {
+        const newName = document.getElementById('newCatName').value.trim();
+        if(!newName) { alert('Введите название'); return; }
+        if(categories.find(c=>c.name===newName)) { alert('Категория уже есть'); return; }
+        categories.push({ name: newName });
+        await clearStore("categories");
+        for(let c of categories) await put("categories", c);
+        document.getElementById('newCatName').value = '';
+        document.getElementById('addCatPanel').style.display = 'none';
+        refreshUI();
+    }
+
+    function updateCharts(budgetSpent, currentLimit) {
+        const periodTx = allTx.filter(t => t.type === 'expense' && !t.offBudget && t.date && t.date >= budget.startDate && t.date <= budget.endDate);
+        const catMap = new Map();
+        periodTx.forEach(t => catMap.set(t.category, (catMap.get(t.category) || 0) + t.amount));
+        if(charts.expense) charts.expense.destroy();
+        const ctxExp = document.getElementById('expenseChart').getContext('2d');
+        charts.expense = new Chart(ctxExp, { type: 'doughnut', data: { labels: Array.from(catMap.keys()), datasets: [{ data: Array.from(catMap.values()), backgroundColor: ['#2c7da0','#bc4e2c','#4f8c6b','#e6a157','#5d6b7a','#9b6fa3'] }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } } });
+
+        let running = 0;
+        const labels = [], data = [];
+        const sorted = [...allTx].filter(t=>t.date).sort((a,b)=>a.date.localeCompare(b.date));
+        for(let t of sorted) { if(t.type === 'income') running += t.amount; else running -= t.amount; labels.push(t.date); data.push(running); }
+        if(charts.trend) charts.trend.destroy();
+        const ctxTrend = document.getElementById('balanceTrendChart').getContext('2d');
+        charts.trend = new Chart(ctxTrend, { type: 'line', data: { labels, datasets: [{ label: 'Счёт', data, borderColor: '#2c7da0', fill: false, tension: 0.2 }] }, options: { responsive: true, maintainAspectRatio: true } });
+
+        if(charts.compare) charts.compare.destroy();
+        const ctxComp = document.getElementById('budgetCompareChart').getContext('2d');
+        charts.compare = new Chart(ctxComp, { type: 'bar', data: { labels: ['Потрачено', 'Остаток'], datasets: [{ data: [budgetSpent, Math.max(0, currentLimit - budgetSpent)], backgroundColor: ['#bc4e2c', '#2c7da0'] }] }, options: { responsive: true, maintainAspectRatio: true } });
+    }
+
+    async function exportData() {
+        const data = { transactions: allTx, categories, budgetSettings: budget, accountBalance };
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `finance_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+    }
+
+    async function importData(file) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const d = JSON.parse(e.target.result);
+                if(d.transactions && d.categories && d.budgetSettings) {
+                    await clearStore("transactions");
+                    for(let tx of d.transactions) await put("transactions", tx);
+                    await clearStore("categories");
+                    for(let cat of d.categories) await put("categories", cat);
+                    await put("budgetSettings", d.budgetSettings);
+                    if(typeof d.accountBalance === 'number') { accountBalance = d.accountBalance; await saveAccount(); }
+                    refreshUI();
+                    alert('Импорт успешен');
+                } else throw new Error();
+            } catch(err) { alert('Неверный формат файла'); }
+        };
+        reader.readAsText(file);
+    }
+
+    async function clearAllTx() { if(confirm('Удалить ВСЕ операции?')) { await clearStore("transactions"); refreshUI(); } }
+    async function resetBudget() { if(confirm('Сбросить бюджет?')) { await put("budgetSettings", { key: "main", limit: 0, startDate: new Date().toISOString().slice(0,10), endDate: new Date().toISOString().slice(0,10) }); refreshUI(); } }
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;' }[m])); }
+    function switchTab(tabId) { document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); document.getElementById(tabId).classList.add('active'); document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); document.querySelector(`.tab[data-tab="${tabId}"]`).classList.add('active'); }
+
+    document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => switchTab(tab.getAttribute('data-tab')));
+    document.getElementById('txType')?.addEventListener('change', setupCheckboxVisibility);
+    document.getElementById('addTxBtn')?.addEventListener('click', addTransaction);
+    document.getElementById('setBudgetBtn')?.addEventListener('click', setBudget);
+    document.getElementById('showAddCatBtn')?.addEventListener('click', () => { const panel = document.getElementById('addCatPanel'); if(panel) panel.style.display = 'block'; });
+    document.getElementById('confirmCatBtn')?.addEventListener('click', addCategory);
+    document.getElementById('cancelCatBtn')?.addEventListener('click', () => { document.getElementById('addCatPanel').style.display = 'none'; document.getElementById('newCatName').value = ''; });
+    document.getElementById('clearAllTxBtn')?.addEventListener('click', clearAllTx);
+    document.getElementById('resetBudgetBtn')?.addEventListener('click', resetBudget);
+    document.getElementById('exportBtn')?.addEventListener('click', exportData);
+    document.getElementById('importBtn')?.addEventListener('click', () => document.getElementById('importFile').click());
+    document.getElementById('importFile')?.addEventListener('change', e => { if(e.target.files.length) importData(e.target.files[0]); });
+    document.getElementById('txDate').value = new Date().toISOString().slice(0,10);
+
+    openDB().then(() => refreshUI()).catch(console.error);
+</script>
+</body>
+</html>
